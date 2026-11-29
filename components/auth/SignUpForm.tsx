@@ -2,10 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import Script from "next/script";
 import { signUp } from "@/app/auth/actions";
 import { createBrowserClient } from "@supabase/ssr";
 import { getSiteUrl } from "@/lib/site-url";
 import PasswordToggle from "@/components/auth/PasswordToggle";
+
+// Cloudflare Turnstile 봇 가입 방지 — 키 미설정 시 자동으로 비활성화(기존 동작 유지)
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          callback: (token: string) => void;
+          "expired-callback"?: () => void;
+          "error-callback"?: () => void;
+        },
+      ) => string;
+    };
+  }
+}
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
@@ -42,6 +62,24 @@ export default function SignUpForm({ refCode }: Props) {
   const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [showPassword,  setShowPassword]  = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── 봇 가입 방지 (Cloudflare Turnstile) ──
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const widgetRef = useRef<HTMLDivElement>(null);
+  const widgetRenderedRef = useRef(false);
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || !turnstileReady || !widgetRef.current || widgetRenderedRef.current) return;
+    if (!window.turnstile) return;
+    widgetRenderedRef.current = true;
+    window.turnstile.render(widgetRef.current, {
+      sitekey: TURNSTILE_SITE_KEY,
+      callback: (token) => setCaptchaToken(token),
+      "expired-callback": () => setCaptchaToken(""),
+      "error-callback": () => setCaptchaToken(""),
+    });
+  }, [turnstileReady]);
 
   const agreedAll = agreedTerms && agreedPrivacy;
 
@@ -108,11 +146,12 @@ export default function SignUpForm({ refCode }: Props) {
     };
   }, [email]);
 
-  // 제출 버튼 비활성화 조건: 이메일 미확인 또는 동의 미체크
+  // 제출 버튼 비활성화 조건: 이메일 미확인, 동의 미체크, 또는(설정된 경우) 봇 확인 미완료
   const submitDisabled =
     (email.length > 0 && emailStatus !== "available") ||
     !agreedTerms ||
-    !agreedPrivacy;
+    !agreedPrivacy ||
+    (!!TURNSTILE_SITE_KEY && !captchaToken);
 
   // 상태별 스타일
   const statusColor: Record<EmailStatus, string> = {
@@ -290,6 +329,19 @@ export default function SignUpForm({ refCode }: Props) {
           이메일, 이름, 서비스 이용 정보를 회원 관리·서비스 제공 목적으로 수집합니다.
         </p>
       </div>
+
+      {/* 봇 가입 방지 — 사이트 키 설정 시에만 노출 */}
+      {TURNSTILE_SITE_KEY && (
+        <>
+          <Script
+            src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            strategy="afterInteractive"
+            onReady={() => setTurnstileReady(true)}
+          />
+          <div ref={widgetRef} className="flex justify-center" />
+        </>
+      )}
+      <input type="hidden" name="captchaToken" value={captchaToken} />
 
       <SubmitButton disabled={submitDisabled} />
     </form>
