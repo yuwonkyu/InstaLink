@@ -8,6 +8,7 @@ import PlanSelect from "./PlanSelect";
 import SuspendButton from "./SuspendButton";
 import AdminDeleteButton from "./AdminDeleteButton";
 import RefundStatusButton from "./RefundStatusButton";
+import HoverUrlPreview from "@/components/admin/HoverUrlPreview";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 const SITE_URL = getSiteUrl();
@@ -516,7 +517,9 @@ export default async function AdminPage({
                             <ul className="mt-1 flex max-w-[220px] flex-col gap-1">
                               {links.map((l, i) => (
                                 <li key={i} className="text-[11px] text-(--muted) break-all select-all">
-                                  <span className="font-medium text-foreground">{l.label}</span>: {l.url}
+                                  <HoverUrlPreview url={l.url}>
+                                    <span className="font-medium text-foreground">{l.label}</span>: {l.url}
+                                  </HoverUrlPreview>
                                 </li>
                               ))}
                             </ul>
@@ -525,15 +528,16 @@ export default async function AdminPage({
                       })()}
                     </td>
                     <td className="px-4 py-3">
-                      <a
-                        href={`${SITE_URL}/${p.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title={`${SITE_URL}/${p.slug}`}
-                        className="text-xs text-blue-500 hover:underline"
-                      >
-                        보기 →
-                      </a>
+                      <HoverUrlPreview url={`${SITE_URL}/${p.slug}`}>
+                        <a
+                          href={`${SITE_URL}/${p.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-500 hover:underline"
+                        >
+                          보기 →
+                        </a>
+                      </HoverUrlPreview>
                     </td>
                   </tr>
                 );
