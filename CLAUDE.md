@@ -36,7 +36,6 @@ Phase A~C 로드맵 완료. 현재 Phase D (첫 20명 유료 고객 확보) — 
 - 신규 가입 첫 달 Pro 무료 체험 (`lib/trial.ts`) — 첫 게시 시 free 플랜에만 부여, 만료는 `billing/remind` cron(매일)이 자동으로 free 전환. 'Pro 평생 무료(is_mvp)' 이벤트는 2026-07-31 종료, 기존 is_mvp 유저는 영구 무료 유지
 - Basic 요금제 폐지 (2026-09-03) — Free/Pro 2단계로 단순화, Pro 월 ₩7,900 → ₩3,000로 대폭 인하("커피 한 잔 값" 포지셔닝). 기존 Basic 유료 가입자는 `supabase/migrations/migrate_basic_to_pro.sql` 실행으로 Pro 전환(구독 청구액도 함께 갱신). `lib/types.ts`의 `basic` 타입·`PLAN_META.basic`은 과거 데이터 호환을 위해 남겨뒀지만 판매 UI(랜딩·`/pricing`·`/billing`)에서는 완전히 제거함
 - 랜딩페이지 포지셔닝: "링크 목록"이 아닌 "인스타 바이오에 넣는 미니 홈페이지"(슬로건·서비스·가격·후기·사진) — 바이오링크 개념을 모르는 방문자를 위한 설명 섹션 추가 (`app/page.tsx`)
-- 가입 차단 목록(`lib/blocklist.ts`) + 봇 가입 방지 Cloudflare Turnstile(`components/auth/SignUpForm.tsx`, 2026-11-29) — 해외 스팸/무료체험 어뷰징 계정 대응. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` 설정 + Supabase Auth의 Bot and Abuse Protection 활성화 필요(코드만으론 미작동)
 
 ## 기술 스택
 - **Framework**: Next.js App Router (TypeScript)
@@ -113,7 +112,6 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 NEXT_PUBLIC_TOSSPAYMENTS_CLIENT_KEY=   -- 토스 API 개별 연동 클라이언트 키 (app/billing/page.tsx)
 TOSSPAYMENTS_SECRET_KEY=               -- 토스 API 개별 연동 시크릿 키 (charge/retry/retry-final/success 라우트)
-NEXT_PUBLIC_TURNSTILE_SITE_KEY=        -- Cloudflare Turnstile 봇 가입 방지 (components/auth/SignUpForm.tsx). 미설정 시 캡차 없이 기존처럼 동작 — secret key는 Supabase 대시보드(Authentication > Settings > Bot and Abuse Protection)에 등록, 코드에는 불필요
 ```
 > 웹훅(`app/api/billing/webhook/route.ts`)은 시크릿·서명 검증 없음 — 토스가 PAYMENT_STATUS_CHANGED 이벤트엔 secret·서명 헤더를 제공하지 않음(secret은 가상계좌 DEPOSIT_CALLBACK 전용, 서명 헤더는 payout.changed·seller.changed 전용). orderId가 subscriptions 테이블에 존재해야만 처리하는 방식으로 방어.
 

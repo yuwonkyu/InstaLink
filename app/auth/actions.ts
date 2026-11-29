@@ -26,7 +26,6 @@ export async function signUp(formData: FormData) {
   const password = formData.get("password") as string;
   const name = (formData.get("name") as string).trim();
   const ref = ((formData.get("ref") as string | null) ?? "").trim();
-  const captchaToken = (formData.get("captchaToken") as string | null) || undefined;
 
   // ── 기본 유효성 검사 ──
   if (!email || !password || !name) {
@@ -64,7 +63,6 @@ export async function signUp(formData: FormData) {
     options: {
       data: { name },
       emailRedirectTo: `${SITE_URL}/auth/callback?next=/dashboard/onboarding`,
-      captchaToken,
     },
   });
 
