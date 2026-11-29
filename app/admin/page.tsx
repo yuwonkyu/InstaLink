@@ -8,6 +8,7 @@ import PlanSelect from "./PlanSelect";
 import SuspendButton from "./SuspendButton";
 import AdminDeleteButton from "./AdminDeleteButton";
 import RefundStatusButton from "./RefundStatusButton";
+import HoverUrlPreview from "@/components/admin/HoverUrlPreview";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? "";
 const SITE_URL = getSiteUrl();
@@ -50,7 +51,7 @@ export default async function AdminPage({
   // 전체 고객 조회
   let query = adminClient
     .from("profiles")
-    .select("id, owner_id, slug, name, shop_name, plan, plan_expires_at, is_active, view_count, created_at");
+    .select("id, owner_id, slug, name, shop_name, plan, plan_expires_at, is_active, view_count, created_at, kakao_url, instagram_id, custom_links");
 
   // 플랜 필터
   if (planFilter && planFilter !== "all") query = query.eq("plan", planFilter);
@@ -434,6 +435,7 @@ export default async function AdminPage({
                 <th className="px-4 py-3 font-medium">가입일</th>
                 <th className="px-4 py-3 font-medium">중지</th>
                 <th className="px-4 py-3 font-medium">삭제</th>
+                <th className="px-4 py-3 font-medium">외부링크</th>
                 <th className="px-4 py-3 font-medium">바로가기</th>
               </tr>
             </thead>
@@ -498,21 +500,51 @@ export default async function AdminPage({
                       />
                     </td>
                     <td className="px-4 py-3">
-                      <a
-                        href={`${SITE_URL}/${p.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-500 hover:underline"
-                      >
-                        보기 →
-                      </a>
+                      {(() => {
+                        const links: { label: string; url: string }[] = [];
+                        if (p.kakao_url) links.push({ label: "카카오", url: p.kakao_url });
+                        for (const l of (p.custom_links ?? []) as { title?: string; label?: string; url?: string }[]) {
+                          if (l?.url) links.push({ label: l.title || l.label || "링크", url: l.url });
+                        }
+                        if (!links.length) {
+                          return <span className="text-[11px] text-(--muted) opacity-50">없음</span>;
+                        }
+                        return (
+                          <details className="group/links">
+                            <summary className="cursor-pointer list-none text-xs text-blue-500">
+                              🔗 {links.length}개 (클릭 → 주소 보기, 열지 않음)
+                            </summary>
+                            <ul className="mt-1 flex max-w-[220px] flex-col gap-1">
+                              {links.map((l, i) => (
+                                <li key={i} className="text-[11px] text-(--muted) break-all select-all">
+                                  <HoverUrlPreview url={l.url}>
+                                    <span className="font-medium text-foreground">{l.label}</span>: {l.url}
+                                  </HoverUrlPreview>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        );
+                      })()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <HoverUrlPreview url={`${SITE_URL}/${p.slug}`}>
+                        <a
+                          href={`${SITE_URL}/${p.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-500 hover:underline"
+                        >
+                          보기 →
+                        </a>
+                      </HoverUrlPreview>
                     </td>
                   </tr>
                 );
               })}
               {!profiles.length && (
                 <tr>
-                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-(--muted)">
+                  <td colSpan={11} className="px-4 py-10 text-center text-sm text-(--muted)">
                     조건에 맞는 고객이 없습니다.
                   </td>
                 </tr>
